@@ -1,11 +1,12 @@
 #!/bin/bash
 # {{ ansible_managed }}
 # Script to add packages to the Yum repository
+REALUSER=$(logname)
 
 usage="Usage: $0 [rpm_package] [distro_major_version]
 
     [rpm_package] file can be located anywhere on the system
-    [distro_major_version] will be used to create a subdirectory
+    [distro_major_version] will be used to create a directory and/or add [rpm_package] to a subdirectory. for users only test directory is allowed, for admins the package can be add to other directories. available directories: $(find /var/www/yum -type d -maxdepth 1|sed 's/\/var\/www\/yum\///g')
 
     -h This text
 
@@ -32,7 +33,10 @@ then
   exit 1
 fi
 
+if ! test "$REALUSER" = "root" && ! test "$REALUSER" = "ansible" ; then if ! test "$DISTROVER" = "test" ; then echo "$REALUSER is not an admin" ; echo -e "$usage" ; exit 1 ; fi ; fi
+rpm -qp $PACKAGE --qf "%{NAME}-%{VERSION}.%{ARCH}"|| exit 1
 PKG_NAME=$(echo $(rpm -qp $PACKAGE --qf "%{NAME}-%{VERSION}.%{ARCH}").rpm)
+
 
 mkdir -p {{ yum_repo_dir }}/$DISTRO_VER
 cp -v $PACKAGE {{ yum_repo_dir }}/$DISTRO_VER/$PKG_NAME
